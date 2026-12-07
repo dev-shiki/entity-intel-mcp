@@ -134,7 +134,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://kyb.novrana.com/v1/screen",
+        "url": "https://entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com/v1/screen",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -167,7 +167,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://kyb.novrana.com/v1/compare",
+        "url": "https://entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com/v1/compare",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -200,7 +200,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://kyb.novrana.com/v1/memo",
+        "url": "https://entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com/v1/memo",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
