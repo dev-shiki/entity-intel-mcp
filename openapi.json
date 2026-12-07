@@ -8,7 +8,7 @@
   "info": {
     "title": "Entity Intel KYB, Sanctions & UCC API by Novrana",
     "version": "1.0.0",
-    "description": "360-degree B2B Counterparty KYB Screening across OFAC SDN & Consolidated Sanctions, GLEIF Global LEI, SEC EDGAR, US Multi-State SOS Registries (NY, TX, CO, CT, OR), UCC-1 Secured Debt Liens, USAspending Federal Awards, and Shiki-Signed Drift Webhooks."
+    "description": "360-degree B2B Counterparty KYB Screening across 4-Authority Global Sanctions (US OFAC SDN & Consolidated, UN Security Council, UK FCDO), GLEIF Global LEI & Level-2 UBO Parent Contagion, SEC EDGAR, US Multi-State SOS Registries (NY, TX, CO, CT, OR), UCC-1 Secured Debt Liens, USAspending Federal Awards, and Shiki-Signed Drift Webhooks."
   },
   "components": {
     "schemas": {},

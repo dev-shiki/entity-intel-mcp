@@ -395,7 +395,7 @@
             "decision": "={{ $('Screen Primary Counterparty').first().json.decision }}",
             "kybGrade": "={{ $('Screen Primary Counterparty').first().json.kybGrade }}",
             "kybScore": "={{ $('Screen Primary Counterparty').first().json.kybScore }}",
-            "sanctionsHit": "={{ $('Screen Primary Counterparty').first().json.sanctions?.matched ?? false }}",
+            "sanctionsHit": "={{ Boolean($('Screen Primary Counterparty').first().json.sanctions?.matched || $('Screen Primary Counterparty').first().json.parentSanctionsContagion?.hit) }}",
             "activeUccLiens": "={{ $('Screen Primary Counterparty').first().json.activeUccLiensCount }}",
             "aiOfficerSummary": "={{ $('AI KYB & Compliance Officer').first().json.output }}"
           }
