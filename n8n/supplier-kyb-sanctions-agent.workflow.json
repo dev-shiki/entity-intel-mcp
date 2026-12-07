@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup & Credentials (2 Minutes)\n\nAutomates **corporate supplier KYB onboarding, OFAC SDN & Consolidated sanctions screening, US Multi-State SOS verification, UCC-1 secured debt checks, and AI compliance memos**.\n\n### Required Environment Variables & Credentials\n1. **Entity Intel API Key (RapidAPI):** Subscribe to **Entity Intel** on RapidAPI and set `RAPIDAPI_KEY` in n8n Environment Variables (`={{ $env.RAPIDAPI_KEY }}`).\n2. **OpenAI Credential:** Connect your OpenAI API credential on the **OpenAI Chat Model** node (`gpt-4o-mini` default).\n3. **Slack & Gmail:** Connect OAuth2 credentials for compliance escalations and procurement sign-off memos.\n4. **Google Sheets:** Connect OAuth2 and select a spreadsheet with a `Supplier_KYB_Ledger` tab.\n\n### Video Walkthrough\nReplace `VIDEO_ID` with your walkthrough video:\n`@[youtube](VIDEO_ID)`",
+        "content": "## Setup & Credentials (2 Minutes)\n\nAutomates **corporate supplier KYB onboarding, OFAC SDN & Consolidated sanctions screening, US Multi-State SOS verification, UCC-1 secured debt checks, and AI compliance memos**.\n\n### Required Environment Variables & Credentials\n1. **Entity Intel API Key (RapidAPI):** Subscribe to **Entity Intel** on RapidAPI. On n8n v2+ (where `$env` access in expressions is blocked by default unless `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`), either attach an n8n **Header Auth** credential (`x-rapidapi-key`) to the HTTP Request nodes or set `RAPIDAPI_KEY` with `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` (`={{ $env.RAPIDAPI_KEY }}`).\n2. **OpenAI Credential:** Connect your OpenAI API credential on the **OpenAI Chat Model** node (`gpt-4o-mini` default).\n3. **Slack & Gmail:** Connect OAuth2 credentials for compliance escalations and procurement sign-off memos.\n4. **Google Sheets:** Connect OAuth2 and select a spreadsheet with a `Supplier_KYB_Ledger` tab.\n\n### Video Walkthrough\nReplace `VIDEO_ID` with your walkthrough video:\n`@[youtube](VIDEO_ID)`",
         "height": 380,
         "width": 540,
         "color": 4
@@ -123,7 +123,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const cleanText = (raw) => String(raw || '').replace(/[\\r\\n\\t]+/g, ' ').trim();\n\nreturn items.map((item) => {\n  const src = item.json || {};\n  const entityName = cleanText(src['Primary Supplier Legal Name'] || src.entityName || 'Caterpillar Inc.');\n  const domain = cleanText(src['Supplier Website Domain'] || src.domain || 'caterpillar.com');\n  const rawPeers = cleanText(src['Alternate RFP Suppliers (comma-separated)'] || src.peers || 'Stripe, Inc., Palantir Technologies Inc.');\n  const peers = rawPeers.split(',').map(cleanText).filter((p) => p && p.toLowerCase() !== entityName.toLowerCase());\n  const compareEntities = [entityName, ...peers].slice(0, 5);\n  if (compareEntities.length < 2) compareEntities.push('Apple Inc.');\n\n  const purpose = cleanText(src['Diligence Purpose'] || src.purpose || 'vendor_onboarding');\n  const reviewerEmail = cleanText(src['Compliance Reviewer Email'] || src.reviewerEmail || 'compliance@example.com');\n\n  return {\n    json: {\n      entityName,\n      domain,\n      compareEntities,\n      purpose,\n      reviewerEmail,\n      requestedAt: new Date().toISOString()\n    }\n  };\n});"
+        "jsCode": "const cleanText = (raw) => String(raw || '').replace(/[\\r\\n\\t]+/g, ' ').trim();\n\nreturn $input.all().map((item) => {\n  const src = item.json || {};\n  const explicitEntity = cleanText(src['Primary Supplier Legal Name'] || src.entityName || src.supplierName || src.companyName || '');\n  const hasExplicitEntity = Boolean(explicitEntity);\n  const entityName = explicitEntity || 'Caterpillar Inc.';\n  const domain = cleanText(src['Supplier Website Domain'] || src.domain || src.website || (hasExplicitEntity ? '' : 'caterpillar.com'));\n  const rawPeers = cleanText(src['Alternate RFP Suppliers (comma-separated)'] || src.peers || 'Stripe, Inc., Palantir Technologies Inc.');\n  const peers = rawPeers.split(',').map(cleanText).filter((p) => p && p.toLowerCase() !== entityName.toLowerCase());\n  const compareEntities = [entityName, ...peers].slice(0, 5);\n  if (compareEntities.length < 2) compareEntities.push('Apple Inc.');\n\n  const purpose = cleanText(src['Diligence Purpose'] || src.purpose || 'vendor_onboarding');\n  const reviewerEmail = cleanText(src['Compliance Reviewer Email'] || src.reviewerEmail || 'compliance@example.com');\n\n  return {\n    json: {\n      entityName,\n      domain,\n      compareEntities,\n      purpose,\n      reviewerEmail,\n      requestedAt: new Date().toISOString()\n    }\n  };\n});"
       },
       "id": "code-normalize-entities",
       "name": "Normalize Supplier Payload",
@@ -150,7 +150,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ entityName: $json.entityName, domain: $json.domain || undefined }) }}",
+        "jsonBody": "={{ JSON.stringify({ entityName: $json.entityName, ...($json.domain ? { domain: $json.domain } : {}) }) }}",
         "options": {
           "timeout": 20000
         }
@@ -216,7 +216,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ entityName: $('Normalize Supplier Payload').first().json.entityName, domain: $('Normalize Supplier Payload').first().json.domain || undefined, purpose: $('Normalize Supplier Payload').first().json.purpose }) }}",
+        "jsonBody": "={{ JSON.stringify({ entityName: $('Normalize Supplier Payload').first().json.entityName, ...($('Normalize Supplier Payload').first().json.domain ? { domain: $('Normalize Supplier Payload').first().json.domain } : {}), purpose: $('Normalize Supplier Payload').first().json.purpose }) }}",
         "options": {
           "timeout": 20000
         }
