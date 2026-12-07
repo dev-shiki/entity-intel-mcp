@@ -1,0 +1,488 @@
+{
+  "name": "AI-Agent Supplier KYB, OFAC Sanctions & UCC Debt Diligence Pipeline (Entity Intel)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup & Credentials (2 Minutes)\n\nAutomates **corporate supplier KYB onboarding, OFAC SDN & Consolidated sanctions screening, US Multi-State SOS verification, UCC-1 secured debt checks, and AI compliance memos**.\n\n### Required Environment Variables & Credentials\n1. **Entity Intel API Key (RapidAPI):** Subscribe to **Entity Intel** on RapidAPI and set `RAPIDAPI_KEY` in n8n Environment Variables (`={{ $env.RAPIDAPI_KEY }}`).\n2. **OpenAI Credential:** Connect your OpenAI API credential on the **OpenAI Chat Model** node (`gpt-4o-mini` default).\n3. **Slack & Gmail:** Connect OAuth2 credentials for compliance escalations and procurement sign-off memos.\n4. **Google Sheets:** Connect OAuth2 and select a spreadsheet with a `Supplier_KYB_Ledger` tab.\n\n### Video Walkthrough\nReplace `VIDEO_ID` with your walkthrough video:\n`@[youtube](VIDEO_ID)`",
+        "height": 380,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-setup-credentials",
+      "name": "Setup & Credentials",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, -180]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Supplier Intake & RFP Cohort\nAccepts on-demand **Vendor Onboarding Form** submissions or scheduled **Weekly Vendor Master Re-Screening**.\nNormalizes entity legal names and builds a 2-5 bidder comparison cohort.",
+        "height": 160,
+        "width": 540,
+        "color": 5
+      },
+      "id": "sticky-intake-selection",
+      "name": "1. Supplier Intake & RFP Cohort",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, 240]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Chained KYB, Comparison & Diligence Memo + AI Officer\nChains **`/v1/screen`** -> **`/v1/compare`** -> **`/v1/memo`** with retries, then feeds live OFAC, GLEIF LEI, State SOS, and UCC-1 telemetry into the **AI KYB & Compliance Officer**.",
+        "height": 160,
+        "width": 1020,
+        "color": 6
+      },
+      "id": "sticky-intel-agent",
+      "name": "2. Chained KYB, Comparison & Diligence Memo + AI Officer",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [660, 240]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Compliance Routing, Escalation & Audit Ledger\nRoutes counterparties across **`BLOCK`**, **`REVIEW`**, and **`APPROVE`**, escalating high-risk hits to `#compliance-alerts` in Slack, emailing the procurement memo, and logging to Google Sheets.",
+        "height": 160,
+        "width": 720,
+        "color": 7
+      },
+      "id": "sticky-hitl-ledger",
+      "name": "3. Compliance Routing, Escalation & Audit Ledger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1720, 240]
+    },
+    {
+      "parameters": {
+        "formTitle": "Supplier KYB, Sanctions & UCC Onboarding Gate",
+        "formDescription": "Submit a prospective supplier legal name, optional domain, and alternate RFP vendors for automated OFAC, State SOS, and UCC-1 diligence.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Primary Supplier Legal Name",
+              "placeholder": "Caterpillar Inc.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Supplier Website Domain",
+              "placeholder": "caterpillar.com",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Alternate RFP Suppliers (comma-separated)",
+              "placeholder": "Stripe, Inc., Palantir Technologies Inc.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Diligence Purpose",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "vendor_onboarding" },
+                  { "option": "credit_underwriting" },
+                  { "option": "m_and_a_diligence" },
+                  { "option": "export_compliance" }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Compliance Reviewer Email",
+              "fieldType": "email",
+              "placeholder": "compliance@example.com",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger-kyb",
+      "name": "Supplier Onboarding Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [100, 460],
+      "webhookId": "entity-intel-supplier-kyb-form"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-weekly",
+      "name": "Weekly Vendor Re-Screening",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [100, 660]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cleanText = (raw) => String(raw || '').replace(/[\\r\\n\\t]+/g, ' ').trim();\n\nreturn items.map((item) => {\n  const src = item.json || {};\n  const entityName = cleanText(src['Primary Supplier Legal Name'] || src.entityName || 'Caterpillar Inc.');\n  const domain = cleanText(src['Supplier Website Domain'] || src.domain || 'caterpillar.com');\n  const rawPeers = cleanText(src['Alternate RFP Suppliers (comma-separated)'] || src.peers || 'Stripe, Inc., Palantir Technologies Inc.');\n  const peers = rawPeers.split(',').map(cleanText).filter((p) => p && p.toLowerCase() !== entityName.toLowerCase());\n  const compareEntities = [entityName, ...peers].slice(0, 5);\n  if (compareEntities.length < 2) compareEntities.push('Apple Inc.');\n\n  const purpose = cleanText(src['Diligence Purpose'] || src.purpose || 'vendor_onboarding');\n  const reviewerEmail = cleanText(src['Compliance Reviewer Email'] || src.reviewerEmail || 'compliance@example.com');\n\n  return {\n    json: {\n      entityName,\n      domain,\n      compareEntities,\n      purpose,\n      reviewerEmail,\n      requestedAt: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "code-normalize-entities",
+      "name": "Normalize Supplier Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 560]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://kyb.novrana.com/v1/screen",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entityName: $json.entityName, domain: $json.domain || undefined }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-kyb-screen",
+      "name": "Screen Primary Counterparty",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 560],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://kyb.novrana.com/v1/compare",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entities: $('Normalize Supplier Payload').first().json.compareEntities }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "http-kyb-compare",
+      "name": "Compare RFP Suppliers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 560],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://kyb.novrana.com/v1/memo",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "entity-intel-corporate-kyb-sanctions-ucc.p.rapidapi.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entityName: $('Normalize Supplier Payload').first().json.entityName, domain: $('Normalize Supplier Payload').first().json.domain || undefined, purpose: $('Normalize Supplier Payload').first().json.purpose }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-kyb-memo",
+      "name": "Generate KYB Diligence Memo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 560],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `Supplier: ${$('Normalize Supplier Payload').first().json.entityName}\nPurpose: ${$('Normalize Supplier Payload').first().json.purpose}\n\n1) 360° KYB Dossier:\n${JSON.stringify($('Screen Primary Counterparty').first().json)}\n\n2) RFP Peer Comparison:\n${JSON.stringify($('Compare RFP Suppliers').first().json)}\n\n3) Deterministic KYB Memo:\n${JSON.stringify($json)}\n\nSynthesize:\n- Exact OFAC SDN/Consolidated sanctions & State SOS standing findings\n- UCC-1 secured debt & senior lender risk exposure\n- Final onboarding conditions in 120 words or fewer.` }}",
+        "options": {
+          "systemMessage": "You are a Chief Compliance & Procurement Risk Officer. Base every statement strictly on the supplied OFAC, GLEIF LEI, SEC EDGAR, State SOS, and UCC-1 JSON telemetry. Never invent registry numbers or sanction entries."
+        }
+      },
+      "id": "agent-kyb-officer",
+      "name": "AI KYB & Compliance Officer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1460, 560]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "lm-openai-compliance",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [1460, 780]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Screen Primary Counterparty').first().json.decision }}",
+                    "rightValue": "BLOCK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BLOCK"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Screen Primary Counterparty').first().json.decision }}",
+                    "rightValue": "REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "REVIEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Screen Primary Counterparty').first().json.decision }}",
+                    "rightValue": "APPROVE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "APPROVE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-kyb-decision",
+      "name": "Route by KYB Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1760, 560]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ `*CRITICAL KYB / SANCTIONS ESCALATION*\n*Entity:* ${$('Screen Primary Counterparty').first().json.legalName} (${$('Screen Primary Counterparty').first().json.kybId})\n*Decision:* ${$('Screen Primary Counterparty').first().json.decision} | *Score:* ${$('Screen Primary Counterparty').first().json.kybScore}/100\n\n*Compliance Summary:*\n${$json.output}` }}",
+        "otherOptions": {}
+      },
+      "id": "slack-compliance-alert",
+      "name": "Slack - Compliance Escalation",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2040, 420]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Normalize Supplier Payload').first().json.reviewerEmail }}",
+        "subject": "={{ `[KYB ${$('Screen Primary Counterparty').first().json.decision}] ${$('Screen Primary Counterparty').first().json.legalName} (${$('Screen Primary Counterparty').first().json.kybId})` }}",
+        "emailType": "text",
+        "message": "={{ `${$('AI KYB & Compliance Officer').first().json.output}\n\n${$('Generate KYB Diligence Memo').first().json.markdownMemo}` }}",
+        "options": {}
+      },
+      "id": "gmail-kyb-memo",
+      "name": "Gmail - Send KYB Memo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2300, 480]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Supplier_KYB_Ledger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "screenedAt": "={{ $('Normalize Supplier Payload').first().json.requestedAt }}",
+            "kybId": "={{ $('Screen Primary Counterparty').first().json.kybId }}",
+            "legalName": "={{ $('Screen Primary Counterparty').first().json.legalName }}",
+            "decision": "={{ $('Screen Primary Counterparty').first().json.decision }}",
+            "kybGrade": "={{ $('Screen Primary Counterparty').first().json.kybGrade }}",
+            "kybScore": "={{ $('Screen Primary Counterparty').first().json.kybScore }}",
+            "sanctionsHit": "={{ $('Screen Primary Counterparty').first().json.sanctions?.matched ?? false }}",
+            "activeUccLiens": "={{ $('Screen Primary Counterparty').first().json.activeUccLiensCount }}",
+            "aiOfficerSummary": "={{ $('AI KYB & Compliance Officer').first().json.output }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-kyb-ledger",
+      "name": "Google Sheets - Supplier KYB Ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2040, 680]
+    },
+    {
+      "parameters": {},
+      "id": "error-trigger-kyb",
+      "name": "On Pipeline Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [100, 920]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ `*Entity Intel KYB Pipeline Failure*\nNode: ${$json.execution?.lastNodeExecuted || 'Unknown'}\nError: ${$json.execution?.error?.message || 'Unexpected workflow failure'}` }}",
+        "otherOptions": {}
+      },
+      "id": "slack-error-failure-alert",
+      "name": "Slack - Pipeline Failure Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [380, 920]
+    }
+  ],
+  "connections": {
+    "Supplier Onboarding Form": {
+      "main": [[{ "node": "Normalize Supplier Payload", "type": "main", "index": 0 }]]
+    },
+    "Weekly Vendor Re-Screening": {
+      "main": [[{ "node": "Normalize Supplier Payload", "type": "main", "index": 0 }]]
+    },
+    "Normalize Supplier Payload": {
+      "main": [[{ "node": "Screen Primary Counterparty", "type": "main", "index": 0 }]]
+    },
+    "Screen Primary Counterparty": {
+      "main": [[{ "node": "Compare RFP Suppliers", "type": "main", "index": 0 }]]
+    },
+    "Compare RFP Suppliers": {
+      "main": [[{ "node": "Generate KYB Diligence Memo", "type": "main", "index": 0 }]]
+    },
+    "Generate KYB Diligence Memo": {
+      "main": [[{ "node": "AI KYB & Compliance Officer", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "AI KYB & Compliance Officer", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "AI KYB & Compliance Officer": {
+      "main": [[{ "node": "Route by KYB Decision", "type": "main", "index": 0 }]]
+    },
+    "Route by KYB Decision": {
+      "main": [
+        [
+          { "node": "Slack - Compliance Escalation", "type": "main", "index": 0 },
+          { "node": "Google Sheets - Supplier KYB Ledger", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Slack - Compliance Escalation", "type": "main", "index": 0 },
+          { "node": "Google Sheets - Supplier KYB Ledger", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Gmail - Send KYB Memo", "type": "main", "index": 0 },
+          { "node": "Google Sheets - Supplier KYB Ledger", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Slack - Compliance Escalation": {
+      "main": [[{ "node": "Gmail - Send KYB Memo", "type": "main", "index": 0 }]]
+    },
+    "On Pipeline Error": {
+      "main": [[{ "node": "Slack - Pipeline Failure Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

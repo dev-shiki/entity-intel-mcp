@@ -1,0 +1,2800 @@
+{
+  "openapi": "3.1.0",
+  "servers": [
+    {
+      "url": "https://kyb.novrana.com"
+    }
+  ],
+  "info": {
+    "title": "Entity Intel KYB, Sanctions & UCC API by Novrana",
+    "version": "1.0.0",
+    "description": "360-degree B2B Counterparty KYB Screening across OFAC SDN & Consolidated Sanctions, GLEIF Global LEI, SEC EDGAR, US Multi-State SOS Registries (NY, TX, CO, CT, OR), UCC-1 Secured Debt Liens, USAspending Federal Awards, and Shiki-Signed Drift Webhooks."
+  },
+  "components": {
+    "schemas": {},
+    "parameters": {}
+  },
+  "paths": {
+    "/v1/screen": {
+      "post": {
+        "summary": "Full 360° Corporate Counterparty KYB, OFAC Sanctions, State SOS, UCC Liens & Federal Awards Screen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Corporate counterparty legal name"
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Optional corporate domain for cross-verification"
+                  },
+                  "jurisdictions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "NY",
+                        "TX",
+                        "CO",
+                        "CT",
+                        "OR"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "description": "Optional US state registries filter"
+                  },
+                  "bypassCache": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Bypass 10-minute in-memory KYB cache"
+                  }
+                },
+                "required": [
+                  "entityName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "360° Counterparty KYB dossier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kybId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "queriedName": {
+                      "type": "string"
+                    },
+                    "canonicalName": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "domain": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "kybScore": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "kybGrade": {
+                      "type": "string",
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        "F"
+                      ]
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "APPROVE",
+                        "REVIEW",
+                        "BLOCK"
+                      ]
+                    },
+                    "riskFlags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "CRITICAL",
+                              "HIGH",
+                              "MEDIUM",
+                              "LOW",
+                              "INFO"
+                            ]
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "severity",
+                          "message"
+                        ]
+                      }
+                    },
+                    "sanctions": {
+                      "type": "object",
+                      "properties": {
+                        "queriedName": {
+                          "type": "string"
+                        },
+                        "canonicalName": {
+                          "type": "string"
+                        },
+                        "matched": {
+                          "type": "boolean"
+                        },
+                        "highConfidenceHit": {
+                          "type": "boolean"
+                        },
+                        "maxSimilarity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "matches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "sdn",
+                                  "cons_prim"
+                                ]
+                              },
+                              "entNum": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "entType": {
+                                "type": "string"
+                              },
+                              "programs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "remarks": {
+                                "type": "string"
+                              },
+                              "similarity": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "EXACT_OR_HIGH",
+                                  "POTENTIAL_MATCH"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "source",
+                              "entNum",
+                              "name",
+                              "entType",
+                              "programs",
+                              "remarks",
+                              "similarity",
+                              "confidence"
+                            ]
+                          }
+                        },
+                        "checkedSource": {
+                          "type": "string",
+                          "enum": [
+                            "d1_fts5",
+                            "memory_fallback"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "queriedName",
+                        "canonicalName",
+                        "matched",
+                        "highConfidenceHit",
+                        "maxSimilarity",
+                        "matches",
+                        "checkedSource",
+                        "checkedAt"
+                      ]
+                    },
+                    "gleif": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "lei": {
+                          "type": "string"
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "entityStatus": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bic": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "nextRenewalDate": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "lei",
+                        "legalName",
+                        "status",
+                        "entityStatus",
+                        "jurisdiction",
+                        "bic",
+                        "nextRenewalDate"
+                      ]
+                    },
+                    "sec": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "cik": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "recentForm": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "recentFilingDate": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "stateOfLocation": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "cik",
+                        "displayName",
+                        "recentForm",
+                        "recentFilingDate",
+                        "stateOfLocation"
+                      ]
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "jurisdiction": {
+                            "type": "string",
+                            "enum": [
+                              "NY",
+                              "TX",
+                              "CO",
+                              "CT",
+                              "OR"
+                            ]
+                          },
+                          "registryId": {
+                            "type": "string"
+                          },
+                          "legalName": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "normalizedStatus": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "INACTIVE",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "entityType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "formationDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "homeJurisdiction": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "jurisdiction",
+                          "registryId",
+                          "legalName",
+                          "status",
+                          "normalizedStatus",
+                          "entityType",
+                          "formationDate",
+                          "homeJurisdiction"
+                        ]
+                      }
+                    },
+                    "activeRegistrationsCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "inactiveRegistrationsCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "uccLiens": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "jurisdiction": {
+                            "type": "string",
+                            "enum": [
+                              "CO",
+                              "CT"
+                            ]
+                          },
+                          "filingNumber": {
+                            "type": "string"
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "debtorOrganization": {
+                            "type": "string"
+                          },
+                          "securedParty": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "TERMINATED",
+                              "LAPSED",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "filingDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lapseDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "documentType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "pii": {
+                            "type": "boolean",
+                            "enum": [
+                              false
+                            ]
+                          }
+                        },
+                        "required": [
+                          "jurisdiction",
+                          "filingNumber",
+                          "fileId",
+                          "debtorOrganization",
+                          "securedParty",
+                          "status",
+                          "filingDate",
+                          "lapseDate",
+                          "documentType",
+                          "pii"
+                        ]
+                      }
+                    },
+                    "activeUccLiensCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "federalAwards": {
+                      "type": "object",
+                      "properties": {
+                        "awardCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "totalAmountUsd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "topAgencies": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "awards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "awardId": {
+                                "type": "string"
+                              },
+                              "recipientName": {
+                                "type": "string"
+                              },
+                              "amountUsd": {
+                                "type": "number"
+                              },
+                              "awardingAgency": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "startDate": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "awardId",
+                              "recipientName",
+                              "amountUsd",
+                              "awardingAgency",
+                              "startDate"
+                            ]
+                          }
+                        },
+                        "degraded": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "awardCount",
+                        "totalAmountUsd",
+                        "topAgencies",
+                        "awards"
+                      ]
+                    },
+                    "domainSignal": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "domain": {
+                          "type": "string"
+                        },
+                        "reachable": {
+                          "type": "boolean"
+                        },
+                        "pageTitle": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "extractedLegalName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "nameMatchesEntity": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "domain",
+                        "reachable",
+                        "pageTitle",
+                        "extractedLegalName",
+                        "nameMatchesEntity"
+                      ]
+                    },
+                    "snapshotHash": {
+                      "type": "string"
+                    },
+                    "screenedAt": {
+                      "type": "string"
+                    },
+                    "probesDegraded": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kybId",
+                    "slug",
+                    "queriedName",
+                    "canonicalName",
+                    "legalName",
+                    "domain",
+                    "kybScore",
+                    "kybGrade",
+                    "decision",
+                    "riskFlags",
+                    "sanctions",
+                    "gleif",
+                    "sec",
+                    "registrations",
+                    "activeRegistrationsCount",
+                    "inactiveRegistrationsCount",
+                    "uccLiens",
+                    "activeUccLiensCount",
+                    "federalAwards",
+                    "domainSignal",
+                    "snapshotHash",
+                    "screenedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sanctions": {
+      "post": {
+        "summary": "Fast D1 FTS5 + Jaro-Winkler/Token-Set OFAC SDN & Consolidated Sanctions Screening",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Entity or counterparty name to screen against OFAC"
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.6,
+                    "maximum": 1,
+                    "default": 0.8,
+                    "description": "Minimum similarity score (0.60 - 1.00)"
+                  }
+                },
+                "required": [
+                  "entityName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OFAC sanctions screening result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queriedName": {
+                      "type": "string"
+                    },
+                    "canonicalName": {
+                      "type": "string"
+                    },
+                    "matched": {
+                      "type": "boolean"
+                    },
+                    "highConfidenceHit": {
+                      "type": "boolean"
+                    },
+                    "maxSimilarity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "sdn",
+                              "cons_prim"
+                            ]
+                          },
+                          "entNum": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "entType": {
+                            "type": "string"
+                          },
+                          "programs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "remarks": {
+                            "type": "string"
+                          },
+                          "similarity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "confidence": {
+                            "type": "string",
+                            "enum": [
+                              "EXACT_OR_HIGH",
+                              "POTENTIAL_MATCH"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "source",
+                          "entNum",
+                          "name",
+                          "entType",
+                          "programs",
+                          "remarks",
+                          "similarity",
+                          "confidence"
+                        ]
+                      }
+                    },
+                    "checkedSource": {
+                      "type": "string",
+                      "enum": [
+                        "d1_fts5",
+                        "memory_fallback"
+                      ]
+                    },
+                    "checkedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "queriedName",
+                    "canonicalName",
+                    "matched",
+                    "highConfidenceHit",
+                    "maxSimilarity",
+                    "matches",
+                    "checkedSource",
+                    "checkedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registrations": {
+      "post": {
+        "summary": "Lookup US Multi-State Secretary of State Standing, GLEIF Global LEI & SEC EDGAR CIK",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Corporate legal name to search across registries"
+                  },
+                  "jurisdictions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "NY",
+                        "TX",
+                        "CO",
+                        "CT",
+                        "OR"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "description": "US states to query (NY, TX, CO, CT, OR)"
+                  }
+                },
+                "required": [
+                  "entityName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corporate registrations lookup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kybId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "queriedName": {
+                      "type": "string"
+                    },
+                    "canonicalName": {
+                      "type": "string"
+                    },
+                    "gleif": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "lei": {
+                          "type": "string"
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "entityStatus": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bic": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "nextRenewalDate": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "lei",
+                        "legalName",
+                        "status",
+                        "entityStatus",
+                        "jurisdiction",
+                        "bic",
+                        "nextRenewalDate"
+                      ]
+                    },
+                    "sec": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "cik": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "recentForm": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "recentFilingDate": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "stateOfLocation": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "cik",
+                        "displayName",
+                        "recentForm",
+                        "recentFilingDate",
+                        "stateOfLocation"
+                      ]
+                    },
+                    "registrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "jurisdiction": {
+                            "type": "string",
+                            "enum": [
+                              "NY",
+                              "TX",
+                              "CO",
+                              "CT",
+                              "OR"
+                            ]
+                          },
+                          "registryId": {
+                            "type": "string"
+                          },
+                          "legalName": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "normalizedStatus": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "INACTIVE",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "entityType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "formationDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "homeJurisdiction": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "jurisdiction",
+                          "registryId",
+                          "legalName",
+                          "status",
+                          "normalizedStatus",
+                          "entityType",
+                          "formationDate",
+                          "homeJurisdiction"
+                        ]
+                      }
+                    },
+                    "activeCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "inactiveCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "checkedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kybId",
+                    "slug",
+                    "queriedName",
+                    "canonicalName",
+                    "gleif",
+                    "sec",
+                    "registrations",
+                    "activeCount",
+                    "inactiveCount",
+                    "checkedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ucc-liens": {
+      "post": {
+        "summary": "Inspect Organizational UCC-1 Secured Debt Liens & Senior Lenders (CO 3-Table Join & CT)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Corporate debtor organization name"
+                  },
+                  "jurisdictions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "CO",
+                        "CT"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "description": "UCC jurisdictions (CO, CT)"
+                  }
+                },
+                "required": [
+                  "entityName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Organizational UCC-1 liens report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kybId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "queriedName": {
+                      "type": "string"
+                    },
+                    "canonicalName": {
+                      "type": "string"
+                    },
+                    "liens": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "jurisdiction": {
+                            "type": "string",
+                            "enum": [
+                              "CO",
+                              "CT"
+                            ]
+                          },
+                          "filingNumber": {
+                            "type": "string"
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "debtorOrganization": {
+                            "type": "string"
+                          },
+                          "securedParty": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "TERMINATED",
+                              "LAPSED",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "filingDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lapseDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "documentType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "pii": {
+                            "type": "boolean",
+                            "enum": [
+                              false
+                            ]
+                          }
+                        },
+                        "required": [
+                          "jurisdiction",
+                          "filingNumber",
+                          "fileId",
+                          "debtorOrganization",
+                          "securedParty",
+                          "status",
+                          "filingDate",
+                          "lapseDate",
+                          "documentType",
+                          "pii"
+                        ]
+                      }
+                    },
+                    "activeLiensCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "securedParties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "checkedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kybId",
+                    "slug",
+                    "queriedName",
+                    "canonicalName",
+                    "liens",
+                    "activeLiensCount",
+                    "securedParties",
+                    "checkedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compare": {
+      "post": {
+        "summary": "Compare 2 to 5 Corporate Counterparties Head-to-Head Across KYB, Sanctions & UCC Liens",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 2,
+                    "maxItems": 5,
+                    "description": "2 to 5 counterparty legal names to compare"
+                  }
+                },
+                "required": [
+                  "entities"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counterparty KYB comparison matrix",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recommendedEntity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "recommendedSlug": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "matrix": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kybId": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "queriedName": {
+                            "type": "string"
+                          },
+                          "legalName": {
+                            "type": "string"
+                          },
+                          "kybScore": {
+                            "type": "number"
+                          },
+                          "kybGrade": {
+                            "type": "string",
+                            "enum": [
+                              "A",
+                              "B",
+                              "C",
+                              "D",
+                              "F"
+                            ]
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": [
+                              "APPROVE",
+                              "REVIEW",
+                              "BLOCK"
+                            ]
+                          },
+                          "sanctionsHit": {
+                            "type": "boolean"
+                          },
+                          "lei": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "secCik": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "activeRegistrationsCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "activeUccLiensCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "federalAwardsUsd": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "kybId",
+                          "slug",
+                          "queriedName",
+                          "legalName",
+                          "kybScore",
+                          "kybGrade",
+                          "decision",
+                          "sanctionsHit",
+                          "lei",
+                          "secCik",
+                          "activeRegistrationsCount",
+                          "activeUccLiensCount",
+                          "federalAwardsUsd"
+                        ]
+                      }
+                    },
+                    "summaryInsights": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "comparedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "recommendedEntity",
+                    "recommendedSlug",
+                    "matrix",
+                    "summaryInsights",
+                    "comparedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memo": {
+      "post": {
+        "summary": "Generate an Audit-Ready Markdown Procurement or Credit Underwriting KYB Memo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Counterparty legal name"
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Optional corporate domain"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "vendor_onboarding",
+                      "credit_underwriting",
+                      "m_and_a_diligence",
+                      "export_compliance"
+                    ],
+                    "default": "vendor_onboarding",
+                    "description": "Diligence context for memo recommendations"
+                  }
+                },
+                "required": [
+                  "entityName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Markdown KYB diligence memo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kybId": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "kybScore": {
+                      "type": "number"
+                    },
+                    "kybGrade": {
+                      "type": "string",
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        "F"
+                      ]
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "APPROVE",
+                        "REVIEW",
+                        "BLOCK"
+                      ]
+                    },
+                    "purpose": {
+                      "type": "string",
+                      "enum": [
+                        "vendor_onboarding",
+                        "credit_underwriting",
+                        "m_and_a_diligence",
+                        "export_compliance"
+                      ]
+                    },
+                    "executiveSummary": {
+                      "type": "string"
+                    },
+                    "recommendedConditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "markdownMemo": {
+                      "type": "string"
+                    },
+                    "generatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kybId",
+                    "slug",
+                    "legalName",
+                    "kybScore",
+                    "kybGrade",
+                    "decision",
+                    "purpose",
+                    "executiveSummary",
+                    "recommendedConditions",
+                    "markdownMemo",
+                    "generatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/watchlist": {
+      "post": {
+        "summary": "Register a Multi-Tenant Shiki-Signed Webhook Alert for Counterparty Sanctions & Standing Drift",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entityName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "Counterparty legal name to monitor"
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Optional corporate website domain"
+                  },
+                  "webhookUrl": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri",
+                    "description": "HTTPS webhook URL for Shiki-signed KYB drift alerts"
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "Tenant account ID (locked when authenticated via RapidAPI/Novrana)"
+                  }
+                },
+                "required": [
+                  "entityName",
+                  "webhookUrl"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Watchlist webhook registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "watchId": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "entitySlug": {
+                      "type": "string"
+                    },
+                    "entityQuery": {
+                      "type": "string"
+                    },
+                    "webhookHost": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "watchId",
+                    "accountId",
+                    "entitySlug",
+                    "entityQuery",
+                    "webhookHost",
+                    "createdAt",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/screen/batch": {
+      "post": {
+        "summary": "Batch-Screen up to 25 Corporate Counterparties in Parallel (Concurrency <= 3)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "description": "1 to 25 counterparty legal names"
+                  },
+                  "concurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "default": 3,
+                    "description": "Bounded worker concurrency (1-3)"
+                  }
+                },
+                "required": [
+                  "entities"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch counterparty KYB results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "entityName": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "data": {
+                            "type": "object",
+                            "properties": {
+                              "kybId": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "queriedName": {
+                                "type": "string"
+                              },
+                              "canonicalName": {
+                                "type": "string"
+                              },
+                              "legalName": {
+                                "type": "string"
+                              },
+                              "domain": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kybScore": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "kybGrade": {
+                                "type": "string",
+                                "enum": [
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D",
+                                  "F"
+                                ]
+                              },
+                              "decision": {
+                                "type": "string",
+                                "enum": [
+                                  "APPROVE",
+                                  "REVIEW",
+                                  "BLOCK"
+                                ]
+                              },
+                              "riskFlags": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "severity": {
+                                      "type": "string",
+                                      "enum": [
+                                        "CRITICAL",
+                                        "HIGH",
+                                        "MEDIUM",
+                                        "LOW",
+                                        "INFO"
+                                      ]
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "severity",
+                                    "message"
+                                  ]
+                                }
+                              },
+                              "sanctions": {
+                                "type": "object",
+                                "properties": {
+                                  "queriedName": {
+                                    "type": "string"
+                                  },
+                                  "canonicalName": {
+                                    "type": "string"
+                                  },
+                                  "matched": {
+                                    "type": "boolean"
+                                  },
+                                  "highConfidenceHit": {
+                                    "type": "boolean"
+                                  },
+                                  "maxSimilarity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "matches": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "source": {
+                                          "type": "string",
+                                          "enum": [
+                                            "sdn",
+                                            "cons_prim"
+                                          ]
+                                        },
+                                        "entNum": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "entType": {
+                                          "type": "string"
+                                        },
+                                        "programs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "remarks": {
+                                          "type": "string"
+                                        },
+                                        "similarity": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        },
+                                        "confidence": {
+                                          "type": "string",
+                                          "enum": [
+                                            "EXACT_OR_HIGH",
+                                            "POTENTIAL_MATCH"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "source",
+                                        "entNum",
+                                        "name",
+                                        "entType",
+                                        "programs",
+                                        "remarks",
+                                        "similarity",
+                                        "confidence"
+                                      ]
+                                    }
+                                  },
+                                  "checkedSource": {
+                                    "type": "string",
+                                    "enum": [
+                                      "d1_fts5",
+                                      "memory_fallback"
+                                    ]
+                                  },
+                                  "checkedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "queriedName",
+                                  "canonicalName",
+                                  "matched",
+                                  "highConfidenceHit",
+                                  "maxSimilarity",
+                                  "matches",
+                                  "checkedSource",
+                                  "checkedAt"
+                                ]
+                              },
+                              "gleif": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "lei": {
+                                    "type": "string"
+                                  },
+                                  "legalName": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string"
+                                  },
+                                  "entityStatus": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "jurisdiction": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bic": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "nextRenewalDate": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "lei",
+                                  "legalName",
+                                  "status",
+                                  "entityStatus",
+                                  "jurisdiction",
+                                  "bic",
+                                  "nextRenewalDate"
+                                ]
+                              },
+                              "sec": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "cik": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "recentForm": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "recentFilingDate": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "stateOfLocation": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "cik",
+                                  "displayName",
+                                  "recentForm",
+                                  "recentFilingDate",
+                                  "stateOfLocation"
+                                ]
+                              },
+                              "registrations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "jurisdiction": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NY",
+                                        "TX",
+                                        "CO",
+                                        "CT",
+                                        "OR"
+                                      ]
+                                    },
+                                    "registryId": {
+                                      "type": "string"
+                                    },
+                                    "legalName": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string"
+                                    },
+                                    "normalizedStatus": {
+                                      "type": "string",
+                                      "enum": [
+                                        "ACTIVE",
+                                        "INACTIVE",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "entityType": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "formationDate": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "homeJurisdiction": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "jurisdiction",
+                                    "registryId",
+                                    "legalName",
+                                    "status",
+                                    "normalizedStatus",
+                                    "entityType",
+                                    "formationDate",
+                                    "homeJurisdiction"
+                                  ]
+                                }
+                              },
+                              "activeRegistrationsCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "inactiveRegistrationsCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "uccLiens": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "jurisdiction": {
+                                      "type": "string",
+                                      "enum": [
+                                        "CO",
+                                        "CT"
+                                      ]
+                                    },
+                                    "filingNumber": {
+                                      "type": "string"
+                                    },
+                                    "fileId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "debtorOrganization": {
+                                      "type": "string"
+                                    },
+                                    "securedParty": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "ACTIVE",
+                                        "TERMINATED",
+                                        "LAPSED",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "filingDate": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "lapseDate": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "documentType": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "pii": {
+                                      "type": "boolean",
+                                      "enum": [
+                                        false
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "jurisdiction",
+                                    "filingNumber",
+                                    "fileId",
+                                    "debtorOrganization",
+                                    "securedParty",
+                                    "status",
+                                    "filingDate",
+                                    "lapseDate",
+                                    "documentType",
+                                    "pii"
+                                  ]
+                                }
+                              },
+                              "activeUccLiensCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "federalAwards": {
+                                "type": "object",
+                                "properties": {
+                                  "awardCount": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "totalAmountUsd": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "topAgencies": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "awards": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "awardId": {
+                                          "type": "string"
+                                        },
+                                        "recipientName": {
+                                          "type": "string"
+                                        },
+                                        "amountUsd": {
+                                          "type": "number"
+                                        },
+                                        "awardingAgency": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "startDate": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "awardId",
+                                        "recipientName",
+                                        "amountUsd",
+                                        "awardingAgency",
+                                        "startDate"
+                                      ]
+                                    }
+                                  },
+                                  "degraded": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "awardCount",
+                                  "totalAmountUsd",
+                                  "topAgencies",
+                                  "awards"
+                                ]
+                              },
+                              "domainSignal": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "domain": {
+                                    "type": "string"
+                                  },
+                                  "reachable": {
+                                    "type": "boolean"
+                                  },
+                                  "pageTitle": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "extractedLegalName": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "nameMatchesEntity": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "domain",
+                                  "reachable",
+                                  "pageTitle",
+                                  "extractedLegalName",
+                                  "nameMatchesEntity"
+                                ]
+                              },
+                              "snapshotHash": {
+                                "type": "string"
+                              },
+                              "screenedAt": {
+                                "type": "string"
+                              },
+                              "probesDegraded": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kybId",
+                              "slug",
+                              "queriedName",
+                              "canonicalName",
+                              "legalName",
+                              "domain",
+                              "kybScore",
+                              "kybGrade",
+                              "decision",
+                              "riskFlags",
+                              "sanctions",
+                              "gleif",
+                              "sec",
+                              "registrations",
+                              "activeRegistrationsCount",
+                              "inactiveRegistrationsCount",
+                              "uccLiens",
+                              "activeUccLiensCount",
+                              "federalAwards",
+                              "domainSignal",
+                              "snapshotHash",
+                              "screenedAt"
+                            ]
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "entityName",
+                          "ok"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "succeeded",
+                    "failed",
+                    "results"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid entity or SSRF blocked target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Auth misconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
