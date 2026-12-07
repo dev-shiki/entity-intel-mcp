@@ -1,6 +1,6 @@
 # Entity Intel MCP & OpenAPI (`kyb.novrana.com` / `mcp-kyb.novrana.com`)
 
-Public Model Context Protocol (MCP) configuration, OpenAPI 3.1 specification, and n8n workflow template for **Entity Intel by Novrana** - live B2B counterparty KYB, OFAC SDN & Non-SDN Consolidated sanctions screening, GLEIF Global LEI, SEC EDGAR, US Multi-State Secretary of State standing (`NY`, `TX`, `CO`, `CT`, `OR`), organizational UCC-1 secured debt liens, and USAspending federal contract diligence.
+Public Model Context Protocol (MCP) configuration, OpenAPI 3.1 specification, and n8n workflow template for **Entity Intel by Novrana** - live B2B counterparty KYB, 4-authority global sanctions screening (`US_OFAC_SDN`, `US_OFAC_CONS`, `UN_SC`, `UK_FCDO`), GLEIF Global LEI + Level-2 corporate parent/UBO sanctions contagion, SEC EDGAR, US Multi-State Secretary of State standing (`NY`, `TX`, `CO`, `CT`, `OR`), organizational UCC-1 secured debt liens, and USAspending federal contract diligence.
 
 ## Live Endpoints
 
@@ -31,9 +31,9 @@ Discovery calls (`initialize`, `tools/list`, `prompts/list`, `prompts/get`, `pin
 
 | Tool | Price (USDC) | Description |
 | :--- | :--- | :--- |
-| `screen_counterparty` | `$0.020` | 360-degree KYB score (`0-100`), grade (`A-F`), disposition (`APPROVE \| REVIEW \| BLOCK`), OFAC AML, GLEIF LEI, SEC CIK, State SOS (`NY, TX, CO, CT, OR`), UCC-1 liens, and USAspending awards |
-| `check_sanctions_aml` | `$0.010` | Sub-20ms D1 FTS5 + Jaro-Winkler / Token-Set OFAC SDN & Consolidated (`CMIC/SSI/FSE`) check |
-| `lookup_corporate_registrations` | `$0.015` | Multi-state US Secretary of State standing + GLEIF Global LEI + SEC EDGAR lookup |
+| `screen_counterparty` | `$0.020` | 360-degree KYB score (`0-100`), grade (`A-F`), disposition (`APPROVE \| REVIEW \| BLOCK`), 4-authority sanctions (`OFAC SDN/CONS, UN SC, UK FCDO`), GLEIF LEI + Level-2 UBO parent contagion, SEC CIK, State SOS (`NY, TX, CO, CT, OR`), UCC-1 liens, and USAspending awards |
+| `check_sanctions_aml` | `$0.010` | Sub-20ms D1 FTS5 + Jaro-Winkler / Token-Set screening across US OFAC SDN, US OFAC Consolidated (`CMIC/SSI/FSE`), UN Security Council, and UK FCDO |
+| `lookup_corporate_registrations` | `$0.015` | Multi-state US Secretary of State standing + GLEIF Global LEI (with Level-2 Direct & Ultimate Parent hierarchy) + SEC EDGAR lookup |
 | `inspect_ucc_liens` | `$0.015` | Organizational UCC-1 financing statements and senior bank/equipment lenders (`CO` 3-table join & `CT`) |
 | `compare_counterparties_kyb` | `$0.025` | Side-by-side KYB & risk matrix across 2 to 5 candidate suppliers |
 | `generate_kyb_diligence_memo` | `$0.025` | Audit-ready Markdown procurement onboarding or credit underwriting memo |

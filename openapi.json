@@ -17,7 +17,7 @@
   "paths": {
     "/v1/screen": {
       "post": {
-        "summary": "Full 360° Corporate Counterparty KYB, OFAC Sanctions, State SOS, UCC Liens & Federal Awards Screen",
+        "summary": "Full 360° Corporate Counterparty KYB, 4-Authority Global Sanctions (OFAC/UN/UK), GLEIF Level-2 UBO Contagion, State SOS, UCC Liens & Federal Awards Screen",
         "requestBody": {
           "required": true,
           "content": {
@@ -177,7 +177,18 @@
                                 "type": "string",
                                 "enum": [
                                   "sdn",
-                                  "cons_prim"
+                                  "cons_prim",
+                                  "un_sc",
+                                  "uk_fcdo"
+                                ]
+                              },
+                              "authority": {
+                                "type": "string",
+                                "enum": [
+                                  "US_OFAC_SDN",
+                                  "US_OFAC_CONS",
+                                  "UN_SC",
+                                  "UK_FCDO"
                                 ]
                               },
                               "entNum": {
@@ -224,6 +235,18 @@
                             ]
                           }
                         },
+                        "authoritiesChecked": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "US_OFAC_SDN",
+                              "US_OFAC_CONS",
+                              "UN_SC",
+                              "UK_FCDO"
+                            ]
+                          }
+                        },
                         "checkedSource": {
                           "type": "string",
                           "enum": [
@@ -244,6 +267,102 @@
                         "matches",
                         "checkedSource",
                         "checkedAt"
+                      ]
+                    },
+                    "parentSanctionsContagion": {
+                      "type": "object",
+                      "properties": {
+                        "checkedParents": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "hit": {
+                          "type": "boolean"
+                        },
+                        "highConfidenceHit": {
+                          "type": "boolean"
+                        },
+                        "matchedParentName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "topMatch": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "sdn",
+                                "cons_prim",
+                                "un_sc",
+                                "uk_fcdo"
+                              ]
+                            },
+                            "authority": {
+                              "type": "string",
+                              "enum": [
+                                "US_OFAC_SDN",
+                                "US_OFAC_CONS",
+                                "UN_SC",
+                                "UK_FCDO"
+                              ]
+                            },
+                            "entNum": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "entType": {
+                              "type": "string"
+                            },
+                            "programs": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "remarks": {
+                              "type": "string"
+                            },
+                            "similarity": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": [
+                                "EXACT_OR_HIGH",
+                                "POTENTIAL_MATCH"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "source",
+                            "entNum",
+                            "name",
+                            "entType",
+                            "programs",
+                            "remarks",
+                            "similarity",
+                            "confidence"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "checkedParents",
+                        "hit",
+                        "highConfidenceHit",
+                        "matchedParentName",
+                        "topMatch"
                       ]
                     },
                     "gleif": {
@@ -276,6 +395,77 @@
                         "nextRenewalDate": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "hierarchy": {
+                          "type": "object",
+                          "properties": {
+                            "directParent": {
+                              "type": "object",
+                              "nullable": true,
+                              "properties": {
+                                "lei": {
+                                  "type": "string"
+                                },
+                                "legalName": {
+                                  "type": "string"
+                                },
+                                "jurisdiction": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "lei",
+                                "legalName",
+                                "jurisdiction",
+                                "status"
+                              ]
+                            },
+                            "ultimateParent": {
+                              "type": "object",
+                              "nullable": true,
+                              "properties": {
+                                "lei": {
+                                  "type": "string"
+                                },
+                                "legalName": {
+                                  "type": "string"
+                                },
+                                "jurisdiction": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "lei",
+                                "legalName",
+                                "jurisdiction",
+                                "status"
+                              ]
+                            },
+                            "directParentException": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "ultimateParentException": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "directParent",
+                            "ultimateParent",
+                            "directParentException",
+                            "ultimateParentException"
+                          ]
                         }
                       },
                       "required": [
@@ -679,7 +869,7 @@
     },
     "/v1/sanctions": {
       "post": {
-        "summary": "Fast D1 FTS5 + Jaro-Winkler/Token-Set OFAC SDN & Consolidated Sanctions Screening",
+        "summary": "Fast D1 FTS5 + Jaro-Winkler/Token-Set Global Sanctions Screening (US OFAC SDN, US OFAC Consolidated, UN Security Council, UK FCDO)",
         "requestBody": {
           "required": true,
           "content": {
@@ -691,7 +881,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 256,
-                    "description": "Entity or counterparty name to screen against OFAC"
+                    "description": "Entity or counterparty name to screen against US OFAC SDN/Consolidated, UN Security Council, and UK FCDO sanctions"
                   },
                   "threshold": {
                     "type": "number",
@@ -710,7 +900,7 @@
         },
         "responses": {
           "200": {
-            "description": "OFAC sanctions screening result",
+            "description": "Global 4-authority sanctions screening result",
             "content": {
               "application/json": {
                 "schema": {
@@ -745,7 +935,18 @@
                             "type": "string",
                             "enum": [
                               "sdn",
-                              "cons_prim"
+                              "cons_prim",
+                              "un_sc",
+                              "uk_fcdo"
+                            ]
+                          },
+                          "authority": {
+                            "type": "string",
+                            "enum": [
+                              "US_OFAC_SDN",
+                              "US_OFAC_CONS",
+                              "UN_SC",
+                              "UK_FCDO"
                             ]
                           },
                           "entNum": {
@@ -789,6 +990,18 @@
                           "remarks",
                           "similarity",
                           "confidence"
+                        ]
+                      }
+                    },
+                    "authoritiesChecked": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "US_OFAC_SDN",
+                          "US_OFAC_CONS",
+                          "UN_SC",
+                          "UK_FCDO"
                         ]
                       }
                     },
@@ -1000,6 +1213,77 @@
                         "nextRenewalDate": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "hierarchy": {
+                          "type": "object",
+                          "properties": {
+                            "directParent": {
+                              "type": "object",
+                              "nullable": true,
+                              "properties": {
+                                "lei": {
+                                  "type": "string"
+                                },
+                                "legalName": {
+                                  "type": "string"
+                                },
+                                "jurisdiction": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "lei",
+                                "legalName",
+                                "jurisdiction",
+                                "status"
+                              ]
+                            },
+                            "ultimateParent": {
+                              "type": "object",
+                              "nullable": true,
+                              "properties": {
+                                "lei": {
+                                  "type": "string"
+                                },
+                                "legalName": {
+                                  "type": "string"
+                                },
+                                "jurisdiction": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "lei",
+                                "legalName",
+                                "jurisdiction",
+                                "status"
+                              ]
+                            },
+                            "directParentException": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "ultimateParentException": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "directParent",
+                            "ultimateParent",
+                            "directParentException",
+                            "ultimateParentException"
+                          ]
                         }
                       },
                       "required": [
@@ -2278,7 +2562,18 @@
                                           "type": "string",
                                           "enum": [
                                             "sdn",
-                                            "cons_prim"
+                                            "cons_prim",
+                                            "un_sc",
+                                            "uk_fcdo"
+                                          ]
+                                        },
+                                        "authority": {
+                                          "type": "string",
+                                          "enum": [
+                                            "US_OFAC_SDN",
+                                            "US_OFAC_CONS",
+                                            "UN_SC",
+                                            "UK_FCDO"
                                           ]
                                         },
                                         "entNum": {
@@ -2325,6 +2620,18 @@
                                       ]
                                     }
                                   },
+                                  "authoritiesChecked": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "US_OFAC_SDN",
+                                        "US_OFAC_CONS",
+                                        "UN_SC",
+                                        "UK_FCDO"
+                                      ]
+                                    }
+                                  },
                                   "checkedSource": {
                                     "type": "string",
                                     "enum": [
@@ -2345,6 +2652,102 @@
                                   "matches",
                                   "checkedSource",
                                   "checkedAt"
+                                ]
+                              },
+                              "parentSanctionsContagion": {
+                                "type": "object",
+                                "properties": {
+                                  "checkedParents": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "hit": {
+                                    "type": "boolean"
+                                  },
+                                  "highConfidenceHit": {
+                                    "type": "boolean"
+                                  },
+                                  "matchedParentName": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "topMatch": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "sdn",
+                                          "cons_prim",
+                                          "un_sc",
+                                          "uk_fcdo"
+                                        ]
+                                      },
+                                      "authority": {
+                                        "type": "string",
+                                        "enum": [
+                                          "US_OFAC_SDN",
+                                          "US_OFAC_CONS",
+                                          "UN_SC",
+                                          "UK_FCDO"
+                                        ]
+                                      },
+                                      "entNum": {
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "entType": {
+                                        "type": "string"
+                                      },
+                                      "programs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "remarks": {
+                                        "type": "string"
+                                      },
+                                      "similarity": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "confidence": {
+                                        "type": "string",
+                                        "enum": [
+                                          "EXACT_OR_HIGH",
+                                          "POTENTIAL_MATCH"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "source",
+                                      "entNum",
+                                      "name",
+                                      "entType",
+                                      "programs",
+                                      "remarks",
+                                      "similarity",
+                                      "confidence"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "checkedParents",
+                                  "hit",
+                                  "highConfidenceHit",
+                                  "matchedParentName",
+                                  "topMatch"
                                 ]
                               },
                               "gleif": {
@@ -2377,6 +2780,77 @@
                                   "nextRenewalDate": {
                                     "type": "string",
                                     "nullable": true
+                                  },
+                                  "hierarchy": {
+                                    "type": "object",
+                                    "properties": {
+                                      "directParent": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "properties": {
+                                          "lei": {
+                                            "type": "string"
+                                          },
+                                          "legalName": {
+                                            "type": "string"
+                                          },
+                                          "jurisdiction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "status": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        },
+                                        "required": [
+                                          "lei",
+                                          "legalName",
+                                          "jurisdiction",
+                                          "status"
+                                        ]
+                                      },
+                                      "ultimateParent": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "properties": {
+                                          "lei": {
+                                            "type": "string"
+                                          },
+                                          "legalName": {
+                                            "type": "string"
+                                          },
+                                          "jurisdiction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "status": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        },
+                                        "required": [
+                                          "lei",
+                                          "legalName",
+                                          "jurisdiction",
+                                          "status"
+                                        ]
+                                      },
+                                      "directParentException": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "ultimateParentException": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "directParent",
+                                      "ultimateParent",
+                                      "directParentException",
+                                      "ultimateParentException"
+                                    ]
                                   }
                                 },
                                 "required": [
